@@ -159,7 +159,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
     <div id="cities"></div>
     <h3>Display</h3>
     <div class="toggles">
-      <label><input type="checkbox" id="h24" checked> 24-hour clock</label>
+      <label><input type="checkbox" id="h24"> 24-hour clock</label>
       <label><input type="checkbox" id="fahr"> Fahrenheit</label>
       <label><input type="checkbox" id="wake"> Keep screen on</label>
     </div>
@@ -172,7 +172,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('hd.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('hd.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('hd.'+k)}catch{}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cfg=Object.assign({h24:true,fahr:false,wake:false,city:{name:'Chicago',country:'United States',lat:41.85,lon:-87.65,unset:true}},store.get('cfg',{}));
+const cfg=Object.assign({h24:false,fahr:true,wake:false,city:{name:'Frankston',country:'Texas',lat:32.053,lon:-95.506}},store.get('cfg',{}));
 const saveCfg=()=>store.set('cfg',cfg);
 const REDIRECT=location.origin+location.pathname;
 const fmtMs=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
