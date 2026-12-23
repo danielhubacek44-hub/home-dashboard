@@ -197,7 +197,8 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
     <div class="field"><input id="city" placeholder="Search for a city" autocomplete="off"><button class="btn ghost" id="findCity">Search</button><button class="btn ghost" id="geo">Use my location</button></div>
     <div id="cities"></div>
     <h3>Photos</h3>
-    <p>Photos are kept on this iPad only, in this browser. They are never uploaded anywhere.</p>
+    <p id="driveState"></p>
+    <p>You can also add photos from this iPad. Those stay in this browser and are never uploaded.</p>
     <div class="row"><label class="btn" for="phFile">Add photos</label><button class="btn ghost" id="phClear">Remove all</button></div>
     <p id="phState"></p>
     <div class="thumbs" id="thumbs"></div>
@@ -475,11 +476,25 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSpk()});
 let dbp=null;
 const db=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open('hd',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error)})}
-let pics=[],off=0,showI=0,showT=null;
+let pics=[],off=0,showI=0,showT=null,drive=null;
+const dUrl=id=>'https://drive.google.com/thumbnail?sz=w1600&id='+encodeURIComponent(id);
+async function drivePics(){
+  if(drive)return drive;
+  try{const r=await fetch('photos.json',{cache:'no-cache'});if(!r.ok)return[];const j=await r.json();const ids=(j.ids||[]).filter(x=>typeof x==='string');
+    if(!ids.length)return[];
+    const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(true);im.onerror=()=>res(false);im.src=dUrl(ids[0])});
+    if(!ok){$('driveState').textContent='The Google Drive photos aren\u2019t loading. Check that the folder is shared as \u201cAnyone with the link\u201d.';return[]}
+    for(let i=ids.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[ids[i],ids[k]]=[ids[k],ids[i]]}
+    drive=ids.map(id=>({id,url:dUrl(id),drive:true}));
+    $('driveState').textContent=drive.length+' photos from your Google Drive folder.';
+    return drive}
+  catch{return[]}
+}
 async function loadPics(){
-  pics.forEach(p=>URL.revokeObjectURL(p.url));
+  pics.forEach(p=>!p.drive&&URL.revokeObjectURL(p.url));
   try{const all=(await tx('readonly',s=>s.getAll()))||[];all.sort((a,b)=>a.added-b.added);pics=all.map(p=>({id:p.id,url:URL.createObjectURL(p.blob)}))}
   catch{pics=[];$('phState').textContent='Photos can\u2019t be saved in this browser.'}
+  pics=pics.concat(await drivePics());
   drawCollage();drawThumbs();rotTimer();
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
@@ -498,9 +513,9 @@ $('phClear').addEventListener('click',async e=>{
   if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove all';setTimeout(()=>{e.target.dataset.sure='';e.target.textContent='Remove all'},4000);return}
   try{await tx('readwrite',s=>s.clear())}catch{}e.target.dataset.sure='';e.target.textContent='Remove all';$('phState').textContent='All photos removed.';loadPics()});
 function drawThumbs(){
-  const t=$('thumbs');t.innerHTML=pics.map((p,i)=>`<div><img alt="" src="${esc(p.url)}"><button data-i="${i}" aria-label="Remove photo">\u00d7</button></div>`).join('');
-  t.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const p=pics[b.dataset.i];try{await tx('readwrite',s=>s.delete(p.id))}catch{}loadPics()}));
-  if(!/Adding|Added|removed|can/.test($('phState').textContent))$('phState').textContent=pics.length?pics.length+' photo'+(pics.length>1?'s':'')+' on this iPad.':'No photos yet.';
+  const mine=pics.filter(p=>!p.drive);const t=$('thumbs');t.innerHTML=mine.map((p,i)=>`<div><img alt="" src="${esc(p.url)}"><button data-i="${i}" aria-label="Remove photo">\u00d7</button></div>`).join('');
+  t.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const p=mine[b.dataset.i];try{await tx('readwrite',s=>s.delete(p.id))}catch{}loadPics()}));
+  if(!/Adding|Added|removed|can/.test($('phState').textContent))$('phState').textContent=mine.length?mine.length+' photo'+(mine.length>1?'s':'')+' added on this iPad.':'No photos added on this iPad.';
 }
 function drawCollage(){
   const c=$('collage');
