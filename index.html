@@ -229,7 +229,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('hd.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('hd.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('hd.'+k)}catch{}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEFAULT_CLIENT_ID='20de967796104fe7832a4f72252f1633';
+const DEFAULT_CLIENT_ID='';
 const cfg=Object.assign({clientId:DEFAULT_CLIENT_ID,h24:false,fahr:true,wake:false,rot:true,city:{name:'Frankston',country:'Texas',lat:32.053,lon:-95.506}},store.get('cfg',{}));
 const saveCfg=()=>store.set('cfg',cfg);
 const REDIRECT=location.origin+location.pathname;
