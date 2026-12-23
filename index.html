@@ -67,8 +67,40 @@ input[type=range]{flex:1;accent-color:var(--acc);height:44px}
 .btn{min-height:48px;padding:0 22px;border-radius:24px;background:var(--acc);color:var(--acc-ink);font-weight:600}
 .btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
 /* settings sheet */
+.tabs{display:flex;gap:6px;background:var(--bg);border-radius:24px;padding:4px;align-self:flex-start}
+.tabs button{min-height:44px;padding:0 20px;border-radius:20px;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.25)}
+.view{display:flex;flex-direction:column;gap:14px;flex:1}
+.view[hidden]{display:none}
+#mini{display:flex;align-items:center;gap:10px;font:500 clamp(18px,2vw,24px)/1.2 Sora,system-ui,sans-serif;color:var(--mute);margin:8px 0 0}
+#mini svg{width:40px;height:40px}
+#mini[hidden]{display:none}
+.collage{flex:1;min-height:260px;display:grid;gap:10px;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;cursor:pointer}
+.collage.n1{grid-template-columns:1fr;grid-template-rows:1fr}
+.collage.n2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.collage.n3 img:first-child{grid-row:1/3}
+.collage img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block;animation:fade 1.2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.empty{grid-column:1/-1;grid-row:1/-1;border:2px dashed var(--line);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;color:var(--mute);cursor:default}
+label.btn{display:inline-flex;align-items:center;justify-content:center;margin:0;cursor:pointer}
+#show{position:fixed;inset:0;background:#000;display:none;z-index:10}
+#show.open{display:block}
+#show img{width:100%;height:100%;object-fit:contain;animation:fade 1.2s ease}
+.spkrow{display:flex;justify-content:center}
+.spk{min-height:48px;padding:0 18px;border-radius:24px;border:2px solid var(--line);display:inline-flex;align-items:center;gap:10px;font-weight:500}
+.spk svg{width:22px;height:22px;fill:currentColor;flex:none}
+#spkList button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 16px;border-radius:14px;background:var(--panel);margin:8px 0;text-align:left}
+#spkList button b{font-weight:600;font-size:18px}
+#spkList button span{color:var(--mute);font-size:15px}
+#spkList button.on{outline:2px solid var(--acc)}
+#spkList button:disabled{opacity:.55;cursor:default}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.thumbs div{position:relative;aspect-ratio:1}
+.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.thumbs button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;background:rgb(0 0 0/.65);color:#fff;font-size:18px;line-height:1}
 #sheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
-#sheet.open{display:flex}
+#sheet.open,#spkSheet.open{display:flex}
+#spkSheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .card{background:var(--bg);border-radius:24px;max-width:640px;width:100%;max-height:92%;overflow:auto;padding:24px;-webkit-user-select:text;user-select:text}
 .card h2{font:600 28px/1.1 Sora,system-ui,sans-serif;margin:0 0 6px}
 .card h3{font:600 19px/1.2 Sora,system-ui,sans-serif;margin:22px 0 8px}
@@ -86,6 +118,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
 #cities button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border-radius:10px}
 #cities button:hover{background:var(--panel)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -96,10 +129,13 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
         <p id="greet">Good afternoon</p>
         <p id="clock">13:55</p>
         <p id="date">Monday, 21 December</p>
+        <p id="mini" hidden></p>
       </div>
       <button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="wx">
+      <div class="tabs" role="tablist"><button id="tWx" role="tab" aria-selected="true">Weather</button><button id="tPh" role="tab" aria-selected="false">Photos</button></div>
+      <div class="view" id="wxView">
       <div class="now">
         <svg id="wxIcon" viewBox="0 0 64 64"></svg>
         <div>
@@ -112,6 +148,8 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <div class="hours" id="hours"></div>
       <div class="days" id="days"></div>
       <p class="note" id="wxNote"></p>
+      </div>
+      <div class="view" id="phView" hidden><div class="collage" id="collage" aria-label="Photo collage. Tap for a full-screen slideshow."></div></div>
     </div>
   </section>
 
@@ -131,6 +169,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <button id="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M15.8 5H18v14h-2.2zM4 5v14l10.5-7z"/></svg></button>
     </div>
     <div class="vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM13 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></div>
+    <div class="spkrow"><button class="spk" id="spk" aria-label="Choose speaker"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 10a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg><span id="spkName">Choose a speaker</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button></div>
     <p id="dev"></p>
     <div class="cta" id="cta"></div>
   </section>
@@ -157,13 +196,30 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
     <label for="city">City</label>
     <div class="field"><input id="city" placeholder="Search for a city" autocomplete="off"><button class="btn ghost" id="findCity">Search</button><button class="btn ghost" id="geo">Use my location</button></div>
     <div id="cities"></div>
+    <h3>Photos</h3>
+    <p>Photos are kept on this iPad only, in this browser. They are never uploaded anywhere.</p>
+    <div class="row"><label class="btn" for="phFile">Add photos</label><button class="btn ghost" id="phClear">Remove all</button></div>
+    <p id="phState"></p>
+    <div class="thumbs" id="thumbs"></div>
     <h3>Display</h3>
     <div class="toggles">
       <label><input type="checkbox" id="h24"> 24-hour clock</label>
       <label><input type="checkbox" id="fahr"> Fahrenheit</label>
       <label><input type="checkbox" id="wake"> Keep screen on</label>
+      <label><input type="checkbox" id="rot"> Switch between weather and photos every minute</label>
     </div>
     <div class="row"><button class="btn" id="closeSet">Done</button></div>
+  </div>
+</div>
+
+<input type="file" id="phFile" accept="image/*" multiple hidden>
+<div id="show" aria-label="Slideshow. Tap to close."></div>
+<div id="spkSheet" role="dialog" aria-modal="true" aria-labelledby="spkTitle">
+  <div class="card">
+    <h2 id="spkTitle">Play on</h2>
+    <div id="spkList"></div>
+    <p id="spkHint">Don’t see a speaker? Wake it by voice first, such as “Alexa, play Spotify” or “Hey Google, play Spotify”, then tap Refresh. Google speakers often only show up here while they are already playing Spotify.</p>
+    <div class="row"><button class="btn ghost" id="spkRefresh">Refresh</button><button class="btn" id="spkClose">Done</button></div>
   </div>
 </div>
 
@@ -172,7 +228,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('hd.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('hd.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('hd.'+k)}catch{}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cfg=Object.assign({h24:false,fahr:true,wake:false,city:{name:'Frankston',country:'Texas',lat:32.053,lon:-95.506}},store.get('cfg',{}));
+const cfg=Object.assign({h24:false,fahr:true,wake:false,rot:true,city:{name:'Frankston',country:'Texas',lat:32.053,lon:-95.506}},store.get('cfg',{}));
 const saveCfg=()=>store.set('cfg',cfg);
 const REDIRECT=location.origin+location.pathname;
 const fmtMs=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -224,6 +280,7 @@ function drawWx(w){
   $('temp').textContent=cv(w.cur.temperature_2m)+u;
   $('cond').textContent=label;
   $('hilo').textContent=`High ${cv(w.daily.temperature_2m_max[0])}°  ·  Low ${cv(w.daily.temperature_2m_min[0])}°`;
+  {const m=$('mini');m.innerHTML=svg(ic)+'<span></span>';m.lastChild.textContent=`${cv(w.cur.temperature_2m)}${u}  ${label}`}
   $('place').textContent=(cfg.city.unset?'Set your city · showing ':'')+cfg.city.name+(cfg.city.country?', '+cfg.city.country:'');
   const now=Date.now();let start=w.hourly.time.findIndex(t=>new Date(t).getTime()>now-3600e3);if(start<0)start=0;
   const hrs=[];for(let i=start+1;i<start+7&&i<w.hourly.time.length;i++){const d=new Date(w.hourly.time[i]),h=d.getHours();
@@ -275,7 +332,7 @@ async function handleRedirect(){
 async function api(path,opt={}){
   if(!tok)throw new Error('no token');
   if(Date.now()>tok.exp)await tokenReq({grant_type:'refresh_token',refresh_token:tok.refresh,client_id:cfg.clientId});
-  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+tok.access}});
+  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+tok.access,...(opt.headers||{})}});
   if(r.status===401){await tokenReq({grant_type:'refresh_token',refresh_token:tok.refresh,client_id:cfg.clientId});return api(path,opt)}
   return r;
 }
@@ -312,9 +369,9 @@ async function poll(){
   if(demo)return;
   try{
     const r=await api('/me/player');
-    if(r.status===204){state=null;setMsg('No active Spotify device. Start playing on your phone or speaker.')}
+    if(r.status===204){state=null;setSpk(null);setMsg('Nothing is playing. Tap the speaker button to start music on a speaker.')}
     else if(r.ok){state=await r.json();lastSync=Date.now();
-      const dv=state.device;setMsg(dv?`Playing on ${dv.name}`:'');
+      const dv=state.device;setMsg('');setSpk(dv);
       if(dv&&dv.volume_percent!=null&&document.activeElement!==$('vol'))$('vol').value=dv.volume_percent}
     else setMsg('Spotify returned an error ('+r.status+').');
     render();
@@ -347,7 +404,7 @@ $('cid').value=cfg.clientId||'';
 $('copyRedir').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(REDIRECT);e.target.textContent='Copied'}catch{e.target.textContent='Select and copy'}});
 $('connect').addEventListener('click',connect);
 $('disconnect').addEventListener('click',()=>{store.del('tok');tok=null;demo=true;startDemo();openSet()});
-for(const k of['h24','fahr','wake']){$(k).checked=!!cfg[k];$(k).addEventListener('change',e=>{cfg[k]=e.target.checked;saveCfg();tick();if(k==='fahr')loadWx();if(k==='wake')wakeLock()})}
+for(const k of['h24','fahr','wake','rot']){$(k).checked=!!cfg[k];$(k).addEventListener('change',e=>{cfg[k]=e.target.checked;saveCfg();tick();if(k==='fahr')loadWx();if(k==='wake')wakeLock();if(k==='rot')rotTimer()})}
 $('findCity').addEventListener('click',findCity);
 $('place').addEventListener('click',()=>{openSet();$('city').focus()});
 $('geo').addEventListener('click',()=>{const box=$('cities');if(!navigator.geolocation){box.textContent='Location isn\u2019t available here.';return}
@@ -374,8 +431,94 @@ wakeLock();
 function startDemo(){
   clearInterval(polling);
   state={is_playing:true,progress_ms:62000,item:{id:'demo',name:DEMO.title,artists:[{name:DEMO.artist}],album:{name:DEMO.album},duration_ms:DEMO.dur}};
-  lastSync=Date.now();setMsg('Sample track. Connect Spotify to control your own music.');render();cta();
+  lastSync=Date.now();setMsg('Sample track. Connect Spotify to control your own music.');setSpk(DEMO_DEVS[0]);render();cta();
 }
+/* ---------- speakers ---------- */
+const DEMO_DEVS=[{id:'d1',name:'Kitchen Echo',type:'Speaker',is_active:true},{id:'d2',name:'Living room speaker',type:'CastAudio',is_active:false}];
+const known=store.get('devs',{});
+const TYPE={Speaker:'Speaker',CastAudio:'Google speaker',CastVideo:'Cast device',Smartphone:'Phone',Computer:'Computer',Tablet:'Tablet',TV:'TV',AVR:'Receiver',Automobile:'Car'};
+function setSpk(dv){$('spkName').textContent=dv?dv.name:'Choose a speaker';if(dv?.id&&!demo){known[dv.id]={name:dv.name,type:dv.type};store.set('devs',known)}}
+async function listSpk(){
+  const box=$('spkList');box.textContent='Looking for speakers\u2026';
+  let devs=[];
+  try{if(demo)devs=DEMO_DEVS;else{const r=await api('/me/player/devices');if(r.ok)devs=(await r.json()).devices||[];else throw 0}}
+  catch{box.textContent='Couldn\u2019t reach Spotify. Try Refresh.';return}
+  if(!demo)for(const d of devs)if(d.id)known[d.id]={name:d.name,type:d.type};store.set('devs',known);
+  const ids=new Set(devs.map(d=>d.id));
+  const away=demo?[]:Object.entries(known).filter(([id])=>!ids.has(id)).map(([id,d])=>({...d,id,away:true}));
+  const all=[...devs,...away];
+  if(!all.length){box.textContent='Spotify doesn\u2019t see any speakers right now.';return}
+  box.innerHTML=all.map((d,i)=>`<button data-i="${i}" class="${d.is_active?'on':''}" ${d.is_restricted||d.away||!d.id?'disabled':''}><span><b></b><br><span></span></span><span></span></button>`).join('');
+  box.querySelectorAll('button').forEach((b,i)=>{const d=all[i];
+    b.querySelector('b').textContent=d.name;
+    b.querySelector('span span').textContent=TYPE[d.type]||d.type||'';
+    b.lastChild.textContent=d.is_active?'Playing now':d.away?'Not available right now':d.is_restricted?'Can\u2019t be controlled from here':'';
+    b.addEventListener('click',()=>pickSpk(d))});
+}
+async function pickSpk(d){
+  if(demo){DEMO_DEVS.forEach(x=>x.is_active=x===d);setSpk(d);state.is_playing=true;lastSync=Date.now();render();closeSpk();return}
+  $('spkList').textContent='Moving music to '+d.name+'\u2026';
+  try{const r=await api('/me/player',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_ids:[d.id],play:true})});
+    if(r.ok||r.status===204){closeSpk();setTimeout(poll,900);setTimeout(poll,2500);return}
+    $('spkList').textContent=r.status===404?d.name+' has gone to sleep. Wake it by voice, then tap Refresh.':'Spotify couldn\u2019t move the music ('+r.status+'). Try Refresh.';
+  }catch{$('spkList').textContent='Couldn\u2019t reach Spotify. Try Refresh.'}
+}
+function openSpk(){$('spkSheet').classList.add('open');$('spkClose').focus();listSpk()}
+function closeSpk(){$('spkSheet').classList.remove('open')}
+$('spk').addEventListener('click',openSpk);
+$('spkClose').addEventListener('click',closeSpk);
+$('spkRefresh').addEventListener('click',listSpk);
+$('spkSheet').addEventListener('click',e=>{if(e.target.id==='spkSheet')closeSpk()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSpk()});
+
+/* ---------- photos ---------- */
+let dbp=null;
+const db=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open('hd',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error)})}
+let pics=[],off=0,showI=0,showT=null;
+async function loadPics(){
+  pics.forEach(p=>URL.revokeObjectURL(p.url));
+  try{const all=(await tx('readonly',s=>s.getAll()))||[];all.sort((a,b)=>a.added-b.added);pics=all.map(p=>({id:p.id,url:URL.createObjectURL(p.blob)}))}
+  catch{pics=[];$('phState').textContent='Photos can\u2019t be saved in this browser.'}
+  drawCollage();drawThumbs();rotTimer();
+}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+$('phFile').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';let n=0,bad=0;
+  try{navigator.storage?.persist?.()}catch{}
+  for(const f of fs){$('phState').textContent=`Adding ${++n} of ${fs.length}\u2026`;
+    try{const blob=await shrink(f);await tx('readwrite',s=>s.put({id:Date.now()+'-'+n+'-'+Math.random().toString(36).slice(2,7),blob,added:Date.now()}))}catch{bad++}}
+  $('phState').textContent=bad?`Added ${fs.length-bad} photos. ${bad} couldn\u2019t be read.`:`Added ${fs.length} photo${fs.length>1?'s':''}.`;
+  await loadPics();setView('ph');
+});
+$('phClear').addEventListener('click',async e=>{
+  if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove all';setTimeout(()=>{e.target.dataset.sure='';e.target.textContent='Remove all'},4000);return}
+  try{await tx('readwrite',s=>s.clear())}catch{}e.target.dataset.sure='';e.target.textContent='Remove all';$('phState').textContent='All photos removed.';loadPics()});
+function drawThumbs(){
+  const t=$('thumbs');t.innerHTML=pics.map((p,i)=>`<div><img alt="" src="${esc(p.url)}"><button data-i="${i}" aria-label="Remove photo">\u00d7</button></div>`).join('');
+  t.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const p=pics[b.dataset.i];try{await tx('readwrite',s=>s.delete(p.id))}catch{}loadPics()}));
+  if(!/Adding|Added|removed|can/.test($('phState').textContent))$('phState').textContent=pics.length?pics.length+' photo'+(pics.length>1?'s':'')+' on this iPad.':'No photos yet.';
+}
+function drawCollage(){
+  const c=$('collage');
+  if(!pics.length){c.className='collage';c.innerHTML='<div class="empty"><p>Pick photos from this iPad to make a collage. They stay on this iPad.</p><label class="btn" for="phFile">Add photos</label></div>';return}
+  const n=Math.min(3,pics.length);c.className='collage n'+n;
+  c.innerHTML=Array.from({length:n},(_,i)=>`<img alt="" src="${esc(pics[(off+i)%pics.length].url)}">`).join('');
+}
+setInterval(()=>{if(pics.length>1&&!$('phView').hidden){off=(off+1)%pics.length;drawCollage()}},15000);
+$('collage').addEventListener('click',e=>{if(!pics.length||e.target.closest('.empty'))return;showI=off;$('show').classList.add('open');slide();showT=setInterval(()=>{showI=(showI+1)%pics.length;slide()},8000)});
+function slide(){$('show').innerHTML=`<img alt="" src="${esc(pics[showI%pics.length].url)}">`}
+$('show').addEventListener('click',()=>{$('show').classList.remove('open');clearInterval(showT)});
+function setView(v){const ph=v==='ph';$('wxView').hidden=ph;$('phView').hidden=!ph;$('mini').hidden=!ph;$('tWx').setAttribute('aria-selected',!ph);$('tPh').setAttribute('aria-selected',ph)}
+let rt=null;
+function rotTimer(){clearInterval(rt);if(cfg.rot&&pics.length)rt=setInterval(()=>setView($('phView').hidden?'ph':'wx'),60000)}
+$('tWx').addEventListener('click',()=>{setView('wx');rotTimer()});
+$('tPh').addEventListener('click',()=>{setView('ph');rotTimer()});
+loadPics();
+
 (async()=>{
   await handleRedirect();
   if(demo)startDemo();else{cta();poll();polling=setInterval(poll,5000)}
