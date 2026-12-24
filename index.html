@@ -70,7 +70,17 @@ input[type=range]{flex:1;accent-color:var(--acc);height:44px}
 .embed{flex:1;min-height:300px;display:flex;flex-direction:column;gap:10px}
 .embed iframe{flex:1;width:100%;min-height:300px;border:0;border-radius:16px;background:var(--bg)}
 .embed .empty{flex:1}
-.tabs{display:flex;gap:6px;background:var(--bg);border-radius:24px;padding:4px;align-self:flex-start}
+.lists{display:flex;gap:8px}
+.lists button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--line);font-weight:600;color:var(--mute)}
+.lists button[aria-pressed=true]{border-color:var(--acc);color:var(--ink)}
+.todo{list-style:none;margin:0;padding:0;flex:1;overflow:auto;max-height:46vh}
+.todo li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:56px}
+.todo label{flex:1;display:flex;align-items:center;gap:14px;margin:0;font-weight:400;font-size:20px;cursor:pointer;min-height:56px}
+.todo input{width:28px;height:28px;accent-color:var(--acc);flex:none}
+.todo li.done label span{text-decoration:line-through;color:var(--mute)}
+.todo li button{width:44px;height:44px;border-radius:50%;color:var(--mute);font-size:22px;flex:none}
+.todo .none{color:var(--mute);border:0;font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--bg);border-radius:24px;padding:4px;align-self:flex-start}
 .tabs button{min-height:44px;padding:0 20px;border-radius:20px;font-weight:600;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.25)}
 .view{display:flex;flex-direction:column;gap:14px;flex:1}
@@ -137,7 +147,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="wx">
-      <div class="tabs" role="tablist"><button id="tWx" role="tab" aria-selected="true">Weather</button><button id="tPh" role="tab" aria-selected="false">Photos</button><button id="tSp" role="tab" aria-selected="false">Spotify</button></div>
+      <div class="tabs" role="tablist"><button id="tWx" role="tab" aria-selected="true">Weather</button><button id="tPh" role="tab" aria-selected="false">Photos</button><button id="tSp" role="tab" aria-selected="false">Spotify</button><button id="tTd" role="tab" aria-selected="false">Lists</button></div>
       <div class="view" id="wxView">
       <div class="now">
         <svg id="wxIcon" viewBox="0 0 64 64"></svg>
@@ -151,6 +161,13 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <div class="hours" id="hours"></div>
       <div class="days" id="days"></div>
       <p class="note" id="wxNote"></p>
+      </div>
+      <div class="view" id="tdView" hidden>
+        <div class="lists"><button id="lTodo" aria-pressed="true">To-do</button><button id="lGro" aria-pressed="false">Groceries</button></div>
+        <form id="tdForm" class="field"><input id="tdIn" autocomplete="off" placeholder="Add an item" enterkeyhint="done"><button class="btn" type="submit">Add</button></form>
+        <ul id="tdList" class="todo"></ul>
+        <div class="row" style="margin:0"><button class="btn ghost" id="tdClear">Clear checked</button><button class="btn ghost" id="tdUndo" hidden>Undo</button></div>
+        <p class="note">Saved on this iPad only.</p>
       </div>
       <div class="view" id="spView" hidden><div id="embedBox" class="embed"></div></div>
       <div class="view" id="phView" hidden><div class="collage" id="collage" aria-label="Photo collage. Tap for a full-screen slideshow."></div></div>
@@ -580,8 +597,32 @@ setInterval(()=>{if(pics.length>1&&!$('phView').hidden){off=(off+1)%pics.length;
 $('collage').addEventListener('click',e=>{if(!pics.length||e.target.closest('.empty'))return;showI=off;$('show').classList.add('open');slide();showT=setInterval(()=>{showI=(showI+1)%pics.length;slide()},8000)});
 function slide(){$('show').innerHTML=`<img alt="" src="${esc(pics[showI%pics.length].url)}">`}
 $('show').addEventListener('click',()=>{$('show').classList.remove('open');clearInterval(showT)});
-function setView(v){$('wxView').hidden=v!=='wx';$('phView').hidden=v!=='ph';$('spView').hidden=v!=='sp';$('mini').hidden=v==='wx';
+function setView(v){$('tdView').hidden=v!=='td';$('tTd').setAttribute('aria-selected',v==='td');$('wxView').hidden=v!=='wx';$('phView').hidden=v!=='ph';$('spView').hidden=v!=='sp';$('mini').hidden=v==='wx';
   $('tWx').setAttribute('aria-selected',v==='wx');$('tPh').setAttribute('aria-selected',v==='ph');$('tSp').setAttribute('aria-selected',v==='sp');if(v==='sp')drawEmbed()}
+/* ---------- lists ---------- */
+const lists=Object.assign({todo:[],gro:[]},store.get('lists',{}));let cur='todo',undo=null;
+const saveLists=()=>store.set('lists',lists);
+function drawList(){
+  const L=lists[cur],ul=$('tdList');
+  $('lTodo').setAttribute('aria-pressed',cur==='todo');$('lGro').setAttribute('aria-pressed',cur==='gro');
+  $('tdIn').placeholder=cur==='gro'?'Add something to buy':'Add a to-do';
+  if(!L.length){ul.innerHTML='<li class="none">Nothing here yet.</li>';return}
+  const items=[...L.filter(x=>!x.done),...L.filter(x=>x.done)];
+  ul.innerHTML=items.map(x=>`<li class="${x.done?'done':''}" data-id="${esc(x.id)}"><label><input type="checkbox" ${x.done?'checked':''}><span></span></label><button aria-label="Delete">\u00d7</button></li>`).join('');
+  ul.querySelectorAll('li').forEach((li,i)=>{const x=items[i];li.querySelector('span').textContent=x.text;
+    li.querySelector('input').addEventListener('change',e=>{x.done=e.target.checked;x.at=Date.now();saveLists();drawList()});
+    li.querySelector('button').addEventListener('click',()=>{undo={list:cur,items:L.slice()};lists[cur]=L.filter(y=>y!==x);saveLists();$('tdUndo').hidden=false;drawList()})});
+}
+$('tdForm').addEventListener('submit',e=>{e.preventDefault();const t=$('tdIn').value.trim();if(!t)return;
+  lists[cur].unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t.slice(0,200),done:false,at:Date.now()});
+  $('tdIn').value='';saveLists();drawList()});
+$('tdClear').addEventListener('click',()=>{const L=lists[cur];if(!L.some(x=>x.done))return;undo={list:cur,items:L.slice()};lists[cur]=L.filter(x=>!x.done);saveLists();$('tdUndo').hidden=false;drawList()});
+$('tdUndo').addEventListener('click',()=>{if(!undo)return;lists[undo.list]=undo.items;cur=undo.list;undo=null;saveLists();$('tdUndo').hidden=true;drawList()});
+$('lTodo').addEventListener('click',()=>{cur='todo';drawList()});
+$('lGro').addEventListener('click',()=>{cur='gro';drawList()});
+$('tTd').addEventListener('click',()=>{setView('td');rotTimer()});
+drawList();
+
 /* ---------- Spotify embed ---------- */
 function parseSp(u){const m=String(u||'').match(/(playlist|album|track|artist|show|episode)[\/:]([A-Za-z0-9]{22})/);return m?{type:m[1],id:m[2]}:null}
 let embedKey='';
@@ -601,7 +642,7 @@ $('embedSave').addEventListener('click',()=>saveEmbed($('embedUrl').value,'embed
 if(cfg.embed)$('embedUrl').value='https://open.spotify.com/'+cfg.embed.type+'/'+cfg.embed.id;
 $('tSp').addEventListener('click',()=>{setView('sp');rotTimer()});
 let rt=null;
-function rotTimer(){clearInterval(rt);if(cfg.rot&&pics.length)rt=setInterval(()=>{if(!$('spView').hidden)return;setView($('phView').hidden?'ph':'wx')},60000)}
+function rotTimer(){clearInterval(rt);if(cfg.rot&&pics.length)rt=setInterval(()=>{if(!$('spView').hidden||!$('tdView').hidden)return;setView($('phView').hidden?'ph':'wx')},60000)}
 $('tWx').addEventListener('click',()=>{setView('wx');rotTimer()});
 $('tPh').addEventListener('click',()=>{setView('ph');rotTimer()});
 loadPics();
