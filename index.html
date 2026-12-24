@@ -305,6 +305,9 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <label><input type="checkbox" id="wake"> Keep screen on</label>
       <label><input type="checkbox" id="rot"> Switch between weather and photos every minute</label>
     </div>
+    <h3>Updates</h3>
+    <p id="verState">Version <span id="ver"></span>. The dashboard checks for a newer version every few minutes and reloads itself.</p>
+    <div class="row"><button class="btn ghost" id="updNow">Check for update now</button></div>
     <div class="row"><button class="btn" id="closeSet">Done</button></div>
   </div>
 </div>
@@ -682,6 +685,20 @@ $('show').addEventListener('click',()=>{$('show').classList.remove('open');clear
 const big=Object.assign({td:true},store.get('big',{}));let curView='wx';
 function applyBig(){const on=!!big[curView];document.querySelector('.left').classList.toggle('big',on);$('grow').setAttribute('aria-pressed',on);$('grow').setAttribute('aria-label',on?'Make this panel smaller':'Make this panel bigger');requestAnimationFrame(()=>{try{fitArt()}catch{}})}
 $('grow').addEventListener('click',()=>{big[curView]=!big[curView];store.set('big',big);applyBig()});
+/* ---------- self-update ---------- */
+const APP_VERSION='2026.12.24.4';
+$('ver').textContent=APP_VERSION;
+async function checkUpdate(force){
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+    if(j.version&&j.version!==APP_VERSION){const tried=store.get('updTry',{});if(!force&&tried.v===j.version&&Date.now()-tried.t<15*60e3)return;store.set('updTry',{v:j.version,t:Date.now()});$('verState').textContent='Updating to version '+j.version+'\u2026';location.replace(location.pathname+'?v='+encodeURIComponent(j.version));return}
+    if(force)$('verState').textContent='Version '+APP_VERSION+'. You have the latest version.';
+  }catch{if(force)$('verState').textContent='Couldn\u2019t check for updates right now.'}
+}
+$('updNow').addEventListener('click',()=>checkUpdate(true));
+if(new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname);
+setTimeout(checkUpdate,5000);setInterval(()=>{if(!document.hidden)checkUpdate()},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+
 /* ---------- themes ---------- */
 const SKINS=[["auto", "Auto (light or dark)", null], ["teal", "Midnight teal", ["#0e1d20", "#16292d", "#ff7a59"]], ["sand", "Sand", ["#ece6dc", "#f8f4ee", "#e0552f"]], ["nord", "Nord", ["#2e3440", "#3b4252", "#88c0d0"]], ["dracula", "Dracula", ["#282a36", "#343746", "#ff79c6"]], ["tokyo", "Tokyo Night", ["#1a1b26", "#24283b", "#7aa2f7"]], ["mocha", "Catppuccin Mocha", ["#1e1e2e", "#313244", "#cba6f7"]], ["latte", "Catppuccin Latte", ["#eff1f5", "#ffffff", "#8839ef"]], ["gruvbox", "Gruvbox", ["#282828", "#3c3836", "#fe8019"]], ["soldark", "Solarized Dark", ["#002b36", "#073642", "#b58900"]], ["sollight", "Solarized Light", ["#fdf6e3", "#eee8d5", "#268bd2"]], ["rose", "Ros\u00e9 Pine", ["#191724", "#1f1d2e", "#ebbcba"]], ["oled", "Pure black", ["#000000", "#111111", "#ff7a59"]], ["paper", "Paper white", ["#ffffff", "#f2f2f2", "#e0552f"]]];
 const ACCS=[['','Theme'],['#ff7a59'],['#4f8cff'],['#34c77b'],['#a77bff'],['#ff5fa2'],['#ffc940'],['#2ec4c4']];
