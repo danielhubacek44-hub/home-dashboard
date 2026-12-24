@@ -219,7 +219,8 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
   <div class="card">
     <h2 id="spkTitle">Play on</h2>
     <div id="spkList"></div>
-    <p id="spkHint">Don’t see a speaker? Wake it by voice first, such as “Alexa, play Spotify” or “Hey Google, play Spotify”, then tap Refresh. Google speakers often only show up here while they are already playing Spotify.</p>
+    <p id="spkHint">Google speakers drop off this list when they have been idle. Tap one marked asleep and the dashboard will wait for it. Don’t see a speaker at all? Wake it by voice, such as “Hey Google, play Spotify”, or pick it once in the Spotify app’s device menu, then tap Refresh.</p>
+    <div class="row" id="wakeRow" hidden><a class="btn ghost" href="spotify://" style="display:inline-flex;align-items:center;text-decoration:none">Open the Spotify app</a><button class="btn ghost" id="wakeStop">Stop waiting</button></div>
     <div class="row"><button class="btn ghost" id="spkRefresh">Refresh</button><button class="btn" id="spkClose">Done</button></div>
   </div>
 </div>
@@ -450,26 +451,46 @@ async function listSpk(){
   const away=demo?[]:Object.entries(known).filter(([id])=>!ids.has(id)).map(([id,d])=>({...d,id,away:true}));
   const all=[...devs,...away];
   if(!all.length){box.textContent='Spotify doesn\u2019t see any speakers right now.';return}
-  box.innerHTML=all.map((d,i)=>`<button data-i="${i}" class="${d.is_active?'on':''}" ${d.is_restricted||d.away||!d.id?'disabled':''}><span><b></b><br><span></span></span><span></span></button>`).join('');
+  box.innerHTML=all.map((d,i)=>`<button data-i="${i}" class="${d.is_active?'on':''}" ${d.is_restricted||!d.id?'disabled':''}><span><b></b><br><span></span></span><span></span></button>`).join('');
   box.querySelectorAll('button').forEach((b,i)=>{const d=all[i];
     b.querySelector('b').textContent=d.name;
     b.querySelector('span span').textContent=TYPE[d.type]||d.type||'';
-    b.lastChild.textContent=d.is_active?'Playing now':d.away?'Not available right now':d.is_restricted?'Can\u2019t be controlled from here':'';
+    b.lastChild.textContent=d.is_active?'Playing now':d.away?'Asleep: tap to wake':d.is_restricted?'Can\u2019t be controlled from here':'';
     b.addEventListener('click',()=>pickSpk(d))});
 }
+let waitT=null;
+function stopWait(){clearInterval(waitT);waitT=null;$('wakeRow').hidden=true}
+function waitFor(d){
+  stopWait();const box=$('spkList');let n=0;
+  const t=TYPE[d.type]==='Google speaker'||/Cast/.test(d.type||'');
+  box.textContent='';const h=document.createElement('p');h.style.cssText='font-size:18px;margin:8px 0';
+  h.textContent=`Waiting for ${d.name}\u2026 Say \u201c${t?'Hey Google':'Alexa'}, play Spotify\u201d now, or pick ${d.name} in the Spotify app. The music will move here as soon as it wakes.`;
+  box.append(h);$('wakeRow').hidden=false;
+  waitT=setInterval(async()=>{
+    if(++n>30){stopWait();box.textContent=d.name+' didn\u2019t wake up within a minute and a half. Try the voice command again, then tap Refresh.';return}
+    try{const r=await api('/me/player/devices');if(!r.ok)return;const list=(await r.json()).devices||[];
+      const hit=list.find(x=>x.id===d.id)||list.find(x=>x.name===d.name);
+      if(hit){stopWait();if(hit.id!==d.id){delete known[d.id];known[hit.id]={name:hit.name,type:hit.type};store.set('devs',known)}
+        if(hit.is_active){closeSpk();poll();return}
+        pickSpk(hit)}}catch{}
+  },3000);
+}
 async function pickSpk(d){
+  if(d.away&&!demo){waitFor(d);return}
   if(demo){DEMO_DEVS.forEach(x=>x.is_active=x===d);setSpk(d);state.is_playing=true;lastSync=Date.now();render();closeSpk();return}
   $('spkList').textContent='Moving music to '+d.name+'\u2026';
   try{const r=await api('/me/player',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_ids:[d.id],play:true})});
     if(r.ok||r.status===204){closeSpk();setTimeout(poll,900);setTimeout(poll,2500);return}
-    $('spkList').textContent=r.status===404?d.name+' has gone to sleep. Wake it by voice, then tap Refresh.':'Spotify couldn\u2019t move the music ('+r.status+'). Try Refresh.';
+    if(r.status===404){waitFor(d);return}
+    $('spkList').textContent='Spotify couldn\u2019t move the music ('+r.status+'). Try Refresh.';
   }catch{$('spkList').textContent='Couldn\u2019t reach Spotify. Try Refresh.'}
 }
 function openSpk(){$('spkSheet').classList.add('open');$('spkClose').focus();listSpk()}
-function closeSpk(){$('spkSheet').classList.remove('open')}
+function closeSpk(){stopWait();$('spkSheet').classList.remove('open')}
 $('spk').addEventListener('click',openSpk);
 $('spkClose').addEventListener('click',closeSpk);
-$('spkRefresh').addEventListener('click',listSpk);
+$('spkRefresh').addEventListener('click',()=>{stopWait();listSpk()});
+$('wakeStop').addEventListener('click',()=>{stopWait();listSpk()});
 $('spkSheet').addEventListener('click',e=>{if(e.target.id==='spkSheet')closeSpk()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSpk()});
 
