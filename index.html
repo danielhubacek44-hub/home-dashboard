@@ -89,7 +89,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;margin:0
 #show{position:fixed;inset:0;background:#000;display:none;z-index:10}
 #show.open{display:block}
 #show img{width:100%;height:100%;object-fit:contain;animation:fade 1.2s ease}
-.spkrow{display:flex;justify-content:center}
+.spkrow{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
 .spk{min-height:48px;padding:0 18px;border-radius:24px;border:2px solid var(--line);display:inline-flex;align-items:center;gap:10px;font-weight:500}
 .spk svg{width:22px;height:22px;fill:currentColor;flex:none}
 #spkList button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 16px;border-radius:14px;background:var(--panel);margin:8px 0;text-align:left}
@@ -173,7 +173,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
       <button id="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M15.8 5H18v14h-2.2zM4 5v14l10.5-7z"/></svg></button>
     </div>
     <div class="vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM13 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></div>
-    <div class="spkrow"><button class="spk" id="spk" aria-label="Choose speaker"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 10a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg><span id="spkName">Choose a speaker</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button></div>
+    <div class="spkrow"><button class="spk" id="liked" aria-label="Play Liked Songs"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Liked Songs</span></button><button class="spk" id="spk" aria-label="Choose speaker"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 10a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg><span id="spkName">Choose a speaker</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button></div>
     <p id="dev"></p>
     <div class="cta" id="cta"></div>
   </section>
@@ -312,7 +312,7 @@ async function loadWx(){
 loadWx();setInterval(loadWx,15*60e3);
 
 /* ---------- Spotify (PKCE) ---------- */
-const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing';
+const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read';
 let tok=store.get('tok',null),state=null,demo=!tok,lastSync=0,polling=null;
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function connect(){
@@ -448,7 +448,7 @@ function startDemo(){
 const DEMO_DEVS=[{id:'d1',name:'Kitchen Echo',type:'Speaker',is_active:true},{id:'d2',name:'Living room speaker',type:'CastAudio',is_active:false}];
 const known=store.get('devs',{});
 const TYPE={Speaker:'Speaker',CastAudio:'Google speaker',CastVideo:'Cast device',Smartphone:'Phone',Computer:'Computer',Tablet:'Tablet',TV:'TV',AVR:'Receiver',Automobile:'Car'};
-function setSpk(dv){$('spkName').textContent=dv?dv.name:'Choose a speaker';if(dv?.id&&!demo){known[dv.id]={name:dv.name,type:dv.type};store.set('devs',known)}}
+function setSpk(dv){if(dv?.id&&!demo)store.set('lastDev',dv.id);$('spkName').textContent=dv?dv.name:'Choose a speaker';if(dv?.id&&!demo){known[dv.id]={name:dv.name,type:dv.type};store.set('devs',known)}}
 async function listSpk(){
   const box=$('spkList');box.textContent='Looking for speakers\u2026';
   let devs=[];
@@ -501,6 +501,29 @@ $('spkRefresh').addEventListener('click',()=>{stopWait();listSpk()});
 $('wakeStop').addEventListener('click',()=>{stopWait();listSpk()});
 $('spkSheet').addEventListener('click',e=>{if(e.target.id==='spkSheet')closeSpk()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSpk()});
+
+/* ---------- Liked Songs ---------- */
+async function playLiked(){
+  if(demo){setMsg('Connect Spotify in Settings to play your Liked Songs.');return}
+  setMsg('Starting Liked Songs\u2026');
+  const where=state?.device?.id?'':(store.get('lastDev','')?'?device_id='+encodeURIComponent(store.get('lastDev','')):'');
+  const play=b=>api('/me/player/play'+where,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  try{
+    const me=await (await api('/me')).json();
+    let r=await play({context_uri:'spotify:user:'+me.id+':collection'});
+    if(r.status===404){setMsg('Pick a speaker first, then tap Liked Songs again.');openSpk();return}
+    if(!r.ok&&r.status!==204){
+      const t=await api('/me/tracks?limit=50');
+      if(!t.ok){setMsg(t.status===403?'Disconnect and connect Spotify again in Settings so the dashboard can read your Liked Songs.':'Spotify couldn\u2019t load your Liked Songs ('+t.status+').');return}
+      const uris=((await t.json()).items||[]).map(i=>i.track?.uri).filter(Boolean);
+      if(!uris.length){setMsg('Your Liked Songs list is empty.');return}
+      r=await play({uris});
+    }
+    if(r.ok||r.status===204){setMsg('');setTimeout(poll,800);setTimeout(poll,2500)}
+    else setMsg('Spotify couldn\u2019t start Liked Songs ('+r.status+').');
+  }catch{setMsg('Can\u2019t reach Spotify. Check that Spotify is connected in Settings.')}
+}
+$('liked').addEventListener('click',playLiked);
 
 /* ---------- photos ---------- */
 let dbp=null;
