@@ -167,7 +167,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
         <form id="tdForm" class="field"><input id="tdIn" autocomplete="off" placeholder="Add an item" enterkeyhint="done"><button class="btn" type="submit">Add</button></form>
         <ul id="tdList" class="todo"></ul>
         <div class="row" style="margin:0"><button class="btn ghost" id="tdClear">Clear checked</button><button class="btn ghost" id="tdUndo" hidden>Undo</button></div>
-        <p class="note">Saved on this iPad only.</p>
+        <p class="note" id="tdNote">Saved on this iPad only. Connect Todoist in Settings to add items from your phone.</p>
       </div>
       <div class="view" id="spView" hidden><div id="embedBox" class="embed"></div></div>
       <div class="view" id="phView" hidden><div class="collage" id="collage" aria-label="Photo collage. Tap for a full-screen slideshow."></div></div>
@@ -213,6 +213,15 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
     </ol>
     <p>Play, pause and skip need Spotify Premium. Music plays on whatever device Spotify is already using, such as a speaker or your phone.</p>
 
+    <h3>Lists on your phone (Todoist)</h3>
+    <p>Connect a free Todoist account and the To-do and Groceries lists sync with the Todoist app on your iPhone. You can also share a list with someone in Todoist.</p>
+    <ol>
+      <li>Install Todoist on your iPhone and create a free account.</li>
+      <li>On the iPad, open <a href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noopener">Todoist settings, Integrations, Developer</a> and copy your API token.</li>
+      <li>Paste it below and tap Connect. The dashboard creates To-do and Groceries projects if you don’t have them, and moves what’s already on the iPad list into them.</li>
+    </ol>
+    <div class="field"><input id="tdTok" type="password" autocomplete="off" spellcheck="false" placeholder="Todoist API token"><button class="btn" id="tdConn">Connect</button><button class="btn ghost" id="tdDisc">Disconnect</button></div>
+    <p id="tdState"></p>
     <h3>Spotify player</h3>
     <p>Paste a link to a Spotify playlist, album, artist, song or podcast. In the Spotify app, tap Share, then Copy link.</p>
     <div class="field"><input id="embedUrl" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/..."><button class="btn ghost" id="embedSave">Show it</button></div>
@@ -602,26 +611,74 @@ function setView(v){$('tdView').hidden=v!=='td';$('tTd').setAttribute('aria-sele
 /* ---------- lists ---------- */
 const lists=Object.assign({todo:[],gro:[]},store.get('lists',{}));let cur='todo',undo=null;
 const saveLists=()=>store.set('lists',lists);
+const td={tok:store.get('tdTok',''),proj:store.get('tdProj',null)};
+const tdOn=()=>!!(td.tok&&td.proj);
+const tdState=t=>{$('tdState').textContent=t};
+async function tdApi(path,opt={}){
+  const r=await fetch('https://api.todoist.com/api/v1/'+path,{...opt,headers:{Authorization:'Bearer '+td.tok,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok)throw new Error(String(r.status));
+  return r.status===204?null:r.json().catch(()=>null);
+}
+async function tdAll(path){let out=[],c=null,n=0;do{const j=await tdApi(path+(path.includes('?')?'&':'?')+'limit=200'+(c?'&cursor='+encodeURIComponent(c):''));out=out.concat(j?.results||[]);c=j?.next_cursor;}while(c&&++n<20);return out}
+let syncing=false;
+async function tdSync(){
+  if(!tdOn()||syncing)return;syncing=true;
+  try{for(const k of['todo','gro']){
+      const t=await tdAll('tasks?project_id='+encodeURIComponent(td.proj[k]));
+      const keep=lists[k].filter(x=>(x.done&&x.remote)||!x.remote);
+      t.sort((x,y)=>String(y.added_at||'').localeCompare(String(x.added_at||'')));
+      lists[k]=t.map(x=>({id:String(x.id),text:String(x.content??''),done:false,remote:true})).filter(x=>!keep.some(y=>y.id===x.id)).concat(keep)}
+    saveLists();tdState('Connected. Lists sync with Todoist every 30 seconds.');$('tdNote').textContent='Synced with Todoist, so you can add items from your phone.'}
+  catch(e){tdState(e.message==='401'||e.message==='403'?'Todoist no longer accepts the token. Paste a new one and tap Connect.':'Couldn\u2019t reach Todoist just now. Showing the last copy.')}
+  syncing=false;drawList();
+}
+async function tdConnect(){
+  const tok=$('tdTok').value.trim();if(!tok){tdState('Paste your Todoist API token first.');return}
+  td.tok=tok;td.proj=null;tdState('Connecting\u2026');
+  try{
+    const ps=await tdAll('projects');const proj={};
+    for(const [k,n] of [['todo','To-do'],['gro','Groceries']]){
+      let pr=ps.find(x=>String(x.name).toLowerCase()===n.toLowerCase());
+      if(!pr)pr=await tdApi('projects',{method:'POST',body:JSON.stringify({name:n})});
+      proj[k]=String(pr.id)}
+    for(const k of['todo','gro'])for(const x of lists[k].filter(x=>!x.remote&&!x.done).reverse())
+      await tdApi('tasks',{method:'POST',body:JSON.stringify({content:x.text,project_id:proj[k]})});
+    td.proj=proj;store.set('tdTok',tok);store.set('tdProj',proj);lists.todo=[];lists.gro=[];$('tdTok').value='';
+    await tdSync();
+  }catch(e){td.proj=null;tdState(e.message==='401'||e.message==='403'?'Todoist didn\u2019t accept that token. Check you copied the whole API token.':'Couldn\u2019t reach Todoist. Try again in a moment.')}
+}
+$('tdConn').addEventListener('click',tdConnect);
+$('tdDisc').addEventListener('click',()=>{td.tok='';td.proj=null;store.del('tdTok');store.del('tdProj');
+  for(const k of['todo','gro'])lists[k]=lists[k].map(x=>({...x,remote:false,id:'l'+x.id}));saveLists();
+  tdState('Disconnected. The lists are saved on this iPad only again.');$('tdNote').textContent='Saved on this iPad only. Connect Todoist in Settings to add items from your phone.';drawList()});
+const remote=async(fn)=>{if(!tdOn())return;try{await fn()}catch{tdState('Couldn\u2019t save that change to Todoist. It will resync shortly.');setTimeout(tdSync,3000)}};
 function drawList(){
   const L=lists[cur],ul=$('tdList');
   $('lTodo').setAttribute('aria-pressed',cur==='todo');$('lGro').setAttribute('aria-pressed',cur==='gro');
   $('tdIn').placeholder=cur==='gro'?'Add something to buy':'Add a to-do';
   if(!L.length){ul.innerHTML='<li class="none">Nothing here yet.</li>';return}
   const items=[...L.filter(x=>!x.done),...L.filter(x=>x.done)];
-  ul.innerHTML=items.map(x=>`<li class="${x.done?'done':''}" data-id="${esc(x.id)}"><label><input type="checkbox" ${x.done?'checked':''}><span></span></label><button aria-label="Delete">\u00d7</button></li>`).join('');
+  ul.innerHTML=items.map(x=>`<li class="${x.done?'done':''}"><label><input type="checkbox" ${x.done?'checked':''}><span></span></label><button aria-label="Delete">\u00d7</button></li>`).join('');
   ul.querySelectorAll('li').forEach((li,i)=>{const x=items[i];li.querySelector('span').textContent=x.text;
-    li.querySelector('input').addEventListener('change',e=>{x.done=e.target.checked;x.at=Date.now();saveLists();drawList()});
-    li.querySelector('button').addEventListener('click',()=>{undo={list:cur,items:L.slice()};lists[cur]=L.filter(y=>y!==x);saveLists();$('tdUndo').hidden=false;drawList()})});
+    li.querySelector('input').addEventListener('change',e=>{x.done=e.target.checked;x.at=Date.now();saveLists();drawList();
+      if(x.remote)remote(()=>tdApi('tasks/'+encodeURIComponent(x.id)+(x.done?'/close':'/reopen'),{method:'POST'}))});
+    li.querySelector('button').addEventListener('click',()=>{const k=cur;undo={list:k,items:L.slice(),gone:[x]};lists[k]=L.filter(y=>y!==x);saveLists();$('tdUndo').hidden=false;drawList();
+      if(x.remote&&!x.done)remote(()=>tdApi('tasks/'+encodeURIComponent(x.id),{method:'DELETE'}))})});
 }
-$('tdForm').addEventListener('submit',e=>{e.preventDefault();const t=$('tdIn').value.trim();if(!t)return;
-  lists[cur].unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t.slice(0,200),done:false,at:Date.now()});
-  $('tdIn').value='';saveLists();drawList()});
-$('tdClear').addEventListener('click',()=>{const L=lists[cur];if(!L.some(x=>x.done))return;undo={list:cur,items:L.slice()};lists[cur]=L.filter(x=>!x.done);saveLists();$('tdUndo').hidden=false;drawList()});
-$('tdUndo').addEventListener('click',()=>{if(!undo)return;lists[undo.list]=undo.items;cur=undo.list;undo=null;saveLists();$('tdUndo').hidden=true;drawList()});
+$('tdForm').addEventListener('submit',e=>{e.preventDefault();const t=$('tdIn').value.trim().slice(0,500);if(!t)return;
+  const k=cur,x={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,done:false,at:Date.now()};
+  lists[k].unshift(x);$('tdIn').value='';saveLists();drawList();
+  if(tdOn())remote(async()=>{const r=await tdApi('tasks',{method:'POST',body:JSON.stringify({content:t,project_id:td.proj[k]})});x.id=String(r.id);x.remote=true;saveLists()})});
+$('tdClear').addEventListener('click',()=>{const L=lists[cur];if(!L.some(x=>x.done))return;undo={list:cur,items:L.slice(),gone:[]};lists[cur]=L.filter(x=>!x.done);saveLists();$('tdUndo').hidden=false;drawList()});
+$('tdUndo').addEventListener('click',()=>{if(!undo)return;const u=undo;undo=null;lists[u.list]=u.items;cur=u.list;saveLists();$('tdUndo').hidden=true;drawList();
+  for(const x of u.gone)if(x.remote&&!x.done)remote(async()=>{const r=await tdApi('tasks',{method:'POST',body:JSON.stringify({content:x.text,project_id:td.proj[u.list]})});x.id=String(r.id);saveLists()})});
 $('lTodo').addEventListener('click',()=>{cur='todo';drawList()});
 $('lGro').addEventListener('click',()=>{cur='gro';drawList()});
-$('tTd').addEventListener('click',()=>{setView('td');rotTimer()});
+$('tTd').addEventListener('click',()=>{setView('td');rotTimer();tdSync()});
 drawList();
+if(tdOn()){tdSync();$('tdNote').textContent='Synced with Todoist, so you can add items from your phone.'}
+setInterval(tdSync,30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tdSync()});
 
 /* ---------- Spotify embed ---------- */
 function parseSp(u){const m=String(u||'').match(/(playlist|album|track|artist|show|episode)[\/:]([A-Za-z0-9]{22})/);return m?{type:m[1],id:m[2]}:null}
