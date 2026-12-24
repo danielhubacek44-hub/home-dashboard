@@ -85,7 +85,18 @@ input[type=range]{flex:1;accent-color:var(--acc);height:44px}
 .todo li.done label span{text-decoration:line-through;color:var(--mute)}
 .todo li button{width:44px;height:44px;border-radius:50%;color:var(--mute);font-size:22px;flex:none}
 .todo .none{color:var(--mute);border:0;font-size:17px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--bg);border-radius:24px;padding:4px;align-self:flex-start}
+.wx{position:relative}
+.grow{position:absolute;top:clamp(14px,2.2vh,26px);right:clamp(14px,2.2vh,26px);width:48px;height:48px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.grow svg{width:24px;height:24px;fill:currentColor}
+.grow[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.left.big .top>div{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:18px;row-gap:2px}
+.left.big #greet{display:none}
+.left.big #clock{font-size:clamp(40px,6vh,56px);margin:0}
+.left.big #date{font-size:clamp(18px,2.6vh,24px);margin:0}
+.left.big #mini{margin:0;font-size:clamp(16px,2.4vh,20px)}
+.left.big #mini svg{width:30px;height:30px}
+.left.big .gear{width:44px;height:44px}
+.tabs{margin-right:58px;display:flex;flex-wrap:wrap;gap:6px;background:var(--bg);border-radius:24px;padding:4px;align-self:flex-start}
 .tabs button{min-height:44px;padding:0 20px;border-radius:20px;font-weight:600;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.25)}
 .view{display:flex;flex-direction:column;gap:14px;flex:1}
@@ -173,6 +184,7 @@ code{background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:any
     </div>
     <div class="wx">
       <div class="tabs" role="tablist"><button id="tWx" role="tab" aria-selected="true">Weather</button><button id="tPh" role="tab" aria-selected="false">Photos</button><button id="tSp" role="tab" aria-selected="false">Spotify</button><button id="tTd" role="tab" aria-selected="false">Lists</button></div>
+      <button class="grow" id="grow" aria-label="Make this panel bigger" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H7.4l3.3 3.3-1.4 1.4L6 7.4V9zm11-5h5v5h-2V7.4l-3.3 3.3-1.4-1.4L16.6 6H15zM4 15h2v1.6l3.3-3.3 1.4 1.4L7.4 18H9v2H4zm14 1.6V15h2v5h-5v-2h1.6l-3.3-3.3 1.4-1.4z"/></svg></button>
       <div class="view" id="wxView">
       <div class="now">
         <svg id="wxIcon" viewBox="0 0 64 64"></svg>
@@ -642,7 +654,10 @@ setInterval(()=>{if(!document.hidden&&!$('phView').hidden)nextTile()},12000);
 $('collage').addEventListener('click',e=>{if(!pics.length||e.target.closest('.empty'))return;showI=off;$('show').classList.add('open');slide();showT=setInterval(()=>{showI=(showI+1)%pics.length;slide()},8000)});
 function slide(){$('show').innerHTML=`<img alt="" src="${esc(pics[showI%pics.length].url)}">`}
 $('show').addEventListener('click',()=>{$('show').classList.remove('open');clearInterval(showT)});
-function setView(v){$('tdView').hidden=v!=='td';$('tTd').setAttribute('aria-selected',v==='td');$('wxView').hidden=v!=='wx';$('phView').hidden=v!=='ph';$('spView').hidden=v!=='sp';$('mini').hidden=v==='wx';
+const big=Object.assign({td:true},store.get('big',{}));let curView='wx';
+function applyBig(){const on=!!big[curView];document.querySelector('.left').classList.toggle('big',on);$('grow').setAttribute('aria-pressed',on);$('grow').setAttribute('aria-label',on?'Make this panel smaller':'Make this panel bigger');requestAnimationFrame(()=>{try{fitArt()}catch{}})}
+$('grow').addEventListener('click',()=>{big[curView]=!big[curView];store.set('big',big);applyBig()});
+function setView(v){curView=v;applyBig();$('tdView').hidden=v!=='td';$('tTd').setAttribute('aria-selected',v==='td');$('wxView').hidden=v!=='wx';$('phView').hidden=v!=='ph';$('spView').hidden=v!=='sp';$('mini').hidden=v==='wx';
   $('tWx').setAttribute('aria-selected',v==='wx');$('tPh').setAttribute('aria-selected',v==='ph');$('tSp').setAttribute('aria-selected',v==='sp');if(v==='sp')drawEmbed()}
 /* ---------- lists ---------- */
 const lists=Object.assign({todo:[],gro:[]},store.get('lists',{}));let cur='todo',undo=null;
